@@ -1,5 +1,6 @@
 import { Fragment, useCallback, useEffect, useState } from 'react'
 import { useHasura } from '../../lib/useHasura'
+import { useSesion } from '../../lib/sesion'
 import { formatoPrecio } from '../../lib/formato'
 
 const ESTADOS = ['pendiente', 'pagado', 'fallido', 'cancelado']
@@ -15,17 +16,11 @@ const NOMBRE_ENVIO = Object.fromEntries(ENVIOS)
 const LISTA = `
   query PedidosAdmin {
     pedidos(order_by: { fecha: desc }) {
-      id total estado estado_envio transportadora numero_guia fecha pago_confirmado_en wompi_referencia
+      id total estado estado_envio transportadora numero_guia aviso_envio_en fecha pago_confirmado_en wompi_referencia
       nombre_envio direccion_envio ciudad_envio codigo_postal telefono_envio
       user { username email }
       detalles { id talla cantidad precio producto { nombre } }
     }
-  }
-`
-// Cada cambio queda en el historial que ve el cliente (lo registra un trigger en la base).
-const GUARDAR_ENVIO = `
-  mutation EnvioPedido($id: Int!, $envio: pedidos_set_input!) {
-    update_pedidos_by_pk(pk_columns: { id: $id }, _set: $envio) { id }
   }
 `
 const CAMBIAR_ESTADO = `
@@ -36,6 +31,7 @@ const CAMBIAR_ESTADO = `
 
 export default function Pedidos() {
   const hasura = useHasura()
+  const { token } = useSesion()
   const [pedidos, setPedidos] = useState(null)
   const [abierto, setAbierto] = useState(null)
   const [filtro, setFiltro] = useState('todos')
@@ -59,15 +55,23 @@ export default function Pedidos() {
     }
   }
 
+  // El envío se guarda con el backend: así, al pasar a "enviado", le llega
+  // el correo al cliente. Cada cambio queda en el historial que él ve.
   async function guardarEnvio(pedido, envio) {
     setError('')
     try {
-      await hasura(GUARDAR_ENVIO, { id: pedido.id, envio })
+      const res = await fetch(`/api/admin/pedidos/${pedido.id}/envio`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify(envio),
+      })
+      const datos = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(datos.error || 'No se pudo guardar el envío.')
       cargar()
-      return true
+      return datos
     } catch (e) {
       setError(e.message)
-      return false
+      return null
     }
   }
 
@@ -178,23 +182,27 @@ function EditorEnvio({ pedido, onGuardar }) {
     numero_guia: pedido.numero_guia ?? '',
   })
   const [guardando, setGuardando] = useState(false)
-  const [listo, setListo] = useState(false)
+  const [resultado, setResultado] = useState(null)
   const cambio = (campo) => (e) => {
-    setListo(false)
+    setResultado(null)
     setEnvio((v) => ({ ...v, [campo]: e.target.value }))
   }
 
   async function guardar(e) {
     e.preventDefault()
     setGuardando(true)
-    const ok = await onGuardar(pedido, {
+    const respuesta = await onGuardar(pedido, {
       estado_envio: envio.estado_envio || null,
       transportadora: envio.transportadora.trim() || null,
       numero_guia: envio.numero_guia.trim() || null,
     })
     setGuardando(false)
-    setListo(ok)
+    setResultado(respuesta)
   }
+
+  const avisado = pedido.aviso_envio_en
+    ? `Correo de envío mandado el ${new Date(pedido.aviso_envio_en).toLocaleString('es-CO')}.`
+    : 'Al guardar como "Enviado" le llega un correo al cliente con la transportadora y la guía.'
 
   return (
     <form className="envio-admin" onSubmit={guardar}>
@@ -213,7 +221,10 @@ function EditorEnvio({ pedido, onGuardar }) {
         <input value={envio.numero_guia} onChange={cambio('numero_guia')} maxLength={60} />
       </label>
       <button className="boton" disabled={guardando}>{guardando ? 'Guardando…' : 'Guardar envío'}</button>
-      {listo && <span className="ayuda">Guardado. El cliente ya lo ve.</span>}
+      {resultado?.correo === 'enviado' && <span className="ayuda">Guardado. Le enviamos un correo al cliente avisando que va en camino.</span>}
+      {resultado?.correo === 'fallo' && <span className="error">Guardado, pero el correo no salió. Guarda de nuevo como "Enviado" para reintentar.</span>}
+      {resultado && !resultado.correo && <span className="ayuda">Guardado. El cliente ya lo ve.</span>}
+      <p className="ayuda envio-nota">{avisado}</p>
     </form>
   )
 }

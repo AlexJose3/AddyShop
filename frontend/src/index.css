@@ -415,6 +415,7 @@ nav a.boton-sesion.active { border-bottom-width: 1px; }
 .envio-admin label { display: flex; flex-direction: column; gap: 4px; font-weight: 600; font-size: 0.9rem; }
 .envio-admin input, .envio-admin select { border: 1px solid var(--borde); border-radius: 8px; padding: 7px; font-weight: 400; }
 .envio-admin .boton { padding: 8px 16px; }
+.envio-admin .envio-nota { flex-basis: 100%; }
 .estado-preparando { background: #e8eefc; color: #2948a3; }
 .estado-enviado, .estado-en_reparto { background: #efe6fb; color: #5b2a9e; }
 .estado-entregado { background: #e3f4e6; color: #1b6b2b; }

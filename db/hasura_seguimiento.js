@@ -51,17 +51,21 @@ async function reemplazar(accion, nombreTabla, role, permission) {
   })
   await reemplazar('select', 'pedido_seguimiento', 'tienda_admin', { columns: COLUMNAS, filter: {} })
 
-  // 3. Columnas nuevas de pedidos: todos las leen; solo el admin las cambia.
+  // 3. Columnas nuevas de pedidos: todos las leen. Nadie las cambia por Hasura:
+  //    el envío se guarda con el backend (PATCH /admin/pedidos/:id/envio),
+  //    que además le manda al cliente el correo de "va en camino".
   const { sources } = await meta('export_metadata', {})
   const pedidos = sources.find((s) => s.name === source).tables.find((t) => t.table.name === 'pedidos')
   for (const p of pedidos.select_permissions || []) {
+    const extra = p.role === 'tienda_admin' ? [...NUEVAS, 'aviso_envio_en'] : NUEVAS
     await reemplazar('select', 'pedidos', p.role, {
-      ...p.permission, columns: [...new Set([...p.permission.columns, ...NUEVAS])],
+      ...p.permission, columns: [...new Set([...p.permission.columns, ...extra])],
     })
   }
-  for (const p of (pedidos.update_permissions || []).filter((p) => p.role === 'tienda_admin')) {
+  const SOLO_BACKEND = [...NUEVAS, 'aviso_envio_en']
+  for (const p of pedidos.update_permissions || []) {
     await reemplazar('update', 'pedidos', p.role, {
-      ...p.permission, columns: [...new Set([...p.permission.columns, ...NUEVAS])],
+      ...p.permission, columns: p.permission.columns.filter((c) => !SOLO_BACKEND.includes(c)),
     })
   }
   console.log('Hasura actualizado: seguimiento de pedidos listo.')
