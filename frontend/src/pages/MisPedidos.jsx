@@ -1,40 +1,98 @@
-import { useEffect, useState } from 'react'
 import { Link, Navigate } from 'react-router-dom'
-import { useHasura } from '../lib/useHasura'
 import { useSesion } from '../lib/sesion'
+import { useSuscripcion } from '../lib/suscripcion'
 import { formatoPrecio } from '../lib/formato'
 
-// Hasura (rol "user") solo devuelve los pedidos cuyo usuario_id es el del
-// token: no hace falta filtrar aquí, y no se pueden ver pedidos ajenos.
+// Suscripción: Hasura (rol "user") solo devuelve los pedidos del dueño del
+// token, y avisa en cuanto cambian (pago confirmado, envío, entrega...).
 const MIS_PEDIDOS = `
-  query MisPedidos {
+  subscription MisPedidos {
     pedidos(order_by: { fecha: desc }) {
-      id total estado fecha wompi_referencia
+      id total estado estado_envio transportadora numero_guia fecha
       nombre_envio direccion_envio ciudad_envio
       detalles { id talla cantidad precio producto { nombre } }
+      seguimiento(order_by: { creado_en: asc }) { id estado creado_en }
     }
   }
 `
-const ETIQUETAS = { pendiente: 'Pendiente de pago', pagado: 'Pagado', fallido: 'Pago rechazado', cancelado: 'Cancelado' }
+
+const PASOS = [
+  { clave: 'recibido', titulo: 'Recibido', texto: 'Recibimos tu pedido.' },
+  { clave: 'pagado', titulo: 'Pagado', texto: 'Tu pago fue confirmado.' },
+  { clave: 'preparando', titulo: 'Preparando', texto: 'Estamos alistando tus prendas.' },
+  { clave: 'enviado', titulo: 'Enviado', texto: 'Tu paquete salió de la tienda.' },
+  { clave: 'en_reparto', titulo: 'En reparto', texto: 'Va camino a tu dirección.' },
+  { clave: 'entregado', titulo: 'Entregado', texto: '¡Disfrútalo!' },
+]
+const NOMBRES = {
+  recibido: 'Pedido recibido', pendiente: 'Pendiente de pago', pagado: 'Pago confirmado',
+  fallido: 'Pago rechazado', cancelado: 'Pedido cancelado', preparando: 'Preparando el pedido',
+  enviado: 'Enviado', en_reparto: 'En reparto', entregado: 'Entregado',
+}
+
+const fechaCorta = (f) => new Date(f).toLocaleString('es-CO', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
+
+// En qué paso va: el estado del envío manda; si no hay envío, el del pago.
+function pasoActual(p) {
+  if (p.estado_envio) return PASOS.findIndex((s) => s.clave === p.estado_envio)
+  return p.estado === 'pagado' ? 1 : 0
+}
+
+// Fecha más reciente en que el pedido llegó a ese paso (si se corrigió, la última).
+function fechaDePaso(p, clave) {
+  const eventos = p.seguimiento.filter((s) => s.estado === clave)
+  return eventos.length ? eventos[eventos.length - 1].creado_en : null
+}
+
+function Seguimiento({ pedido }) {
+  if (pedido.estado === 'cancelado' || pedido.estado === 'fallido') {
+    const fecha = fechaDePaso(pedido, pedido.estado)
+    return (
+      <p className={`seguimiento-aviso estado-${pedido.estado}`}>
+        {pedido.estado === 'cancelado' ? 'Este pedido fue cancelado.' : 'El pago fue rechazado. Puedes intentarlo de nuevo desde el carrito.'}
+        {fecha && <small> {fechaCorta(fecha)}</small>}
+      </p>
+    )
+  }
+
+  const actual = pasoActual(pedido)
+  return (
+    <ol className="seguimiento" aria-label={`Seguimiento: ${PASOS[actual].titulo}`}>
+      {PASOS.map((paso, i) => {
+        const fecha = i <= actual ? fechaDePaso(pedido, paso.clave) : null
+        const clase = i < actual ? 'hecho' : i === actual ? 'actual' : ''
+        return (
+          <li key={paso.clave} className={clase} aria-current={i === actual ? 'step' : undefined}>
+            <span className="seguimiento-punto" aria-hidden="true">{i < actual ? '✓' : ''}</span>
+            <div>
+              <strong>{paso.titulo}</strong>
+              {i === actual && <span className="seguimiento-texto">{pedido.estado === 'pendiente' ? 'Esperando la confirmación del pago.' : paso.texto}</span>}
+              {fecha && <small>{fechaCorta(fecha)}</small>}
+            </div>
+          </li>
+        )
+      })}
+    </ol>
+  )
+}
 
 export default function MisPedidos() {
-  const { usuario } = useSesion()
-  const hasura = useHasura()
-  const [pedidos, setPedidos] = useState(null)
-  const [error, setError] = useState('')
-
-  useEffect(() => {
-    if (!usuario) return
-    hasura(MIS_PEDIDOS).then((d) => setPedidos(d.pedidos)).catch((e) => setError(e.message))
-  }, [usuario, hasura])
+  const { usuario, token } = useSesion()
+  const { datos, error, conectado } = useSuscripcion(MIS_PEDIDOS, token)
 
   if (!usuario) return <Navigate to="/login" state={{ desde: '/mis-pedidos' }} replace />
-  if (error) return <p className="mensaje error">{error}</p>
-  if (!pedidos) return <p className="mensaje">Cargando tus pedidos…</p>
+  if (error && !datos) return <p className="mensaje error">{error}</p>
+  if (!datos) return <p className="mensaje">Cargando tus pedidos…</p>
 
+  const pedidos = datos.pedidos
   return (
     <section className="carrito">
-      <h1>Mis pedidos</h1>
+      <div className="mis-pedidos-titulo">
+        <h1>Mis pedidos</h1>
+        <span className={conectado ? 'en-vivo' : 'en-vivo desconectado'}>
+          {conectado ? 'En vivo' : 'Reconectando…'}
+        </span>
+      </div>
       {pedidos.length === 0 ? (
         <p className="mensaje">
           Todavía no tienes pedidos. <Link to="/catalogo">Ir al catálogo</Link>
@@ -46,20 +104,41 @@ export default function MisPedidos() {
               <div className="pedido-cabecera">
                 <strong>Pedido #{p.id}</strong>
                 <span>{new Date(p.fecha).toLocaleDateString('es-CO', { dateStyle: 'long' })}</span>
-                <span className={`estado estado-${p.estado}`}>{ETIQUETAS[p.estado] ?? p.estado}</span>
                 <strong>{formatoPrecio(p.total)}</strong>
               </div>
-              <ul className="pedido-lineas">
-                {p.detalles.map((d) => (
-                  <li key={d.id}>
-                    {d.cantidad} × {d.producto?.nombre ?? 'Producto no disponible'} ({d.talla}) —{' '}
-                    {formatoPrecio(d.precio * d.cantidad)}
-                  </li>
-                ))}
-              </ul>
-              <p className="ayuda">
-                Envío a {p.nombre_envio}, {p.direccion_envio}, {p.ciudad_envio}
-              </p>
+
+              <Seguimiento pedido={p} />
+
+              {(p.transportadora || p.numero_guia) && (
+                <p className="guia-envio">
+                  {p.transportadora && <>Transportadora: <strong>{p.transportadora}</strong></>}
+                  {p.transportadora && p.numero_guia && ' · '}
+                  {p.numero_guia && <>Guía: <strong>{p.numero_guia}</strong></>}
+                </p>
+              )}
+
+              <details className="pedido-mas">
+                <summary>Ver productos e historial</summary>
+                <ul className="pedido-lineas">
+                  {p.detalles.map((d) => (
+                    <li key={d.id}>
+                      {d.cantidad} × {d.producto?.nombre ?? 'Producto no disponible'} ({d.talla}) —{' '}
+                      {formatoPrecio(d.precio * d.cantidad)}
+                    </li>
+                  ))}
+                </ul>
+                <p className="ayuda">
+                  Envío a {p.nombre_envio}, {p.direccion_envio}, {p.ciudad_envio}
+                </p>
+                <ul className="historial">
+                  {[...p.seguimiento].reverse().map((s) => (
+                    <li key={s.id}>
+                      <span>{NOMBRES[s.estado] ?? s.estado}</span>
+                      <small>{new Date(s.creado_en).toLocaleString('es-CO')}</small>
+                    </li>
+                  ))}
+                </ul>
+              </details>
             </li>
           ))}
         </ul>

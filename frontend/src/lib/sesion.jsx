@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react'
 
 const CLAVE = 'addyshop.sesion'
+const CANAL = 'addyshop.sesion'
 const SesionContext = createContext(null)
 
 // Lee el campo "exp" del JWT (segundos). Solo para saber cuándo vence:
@@ -31,6 +32,7 @@ export function SesionProvider({ children }) {
 
   const cerrarSesion = useCallback(() => {
     sessionStorage.removeItem(CLAVE)
+    sessionStorage.removeItem('addyshop.aviso-cerrado')
     setSesion(null)
   }, [])
 
@@ -66,7 +68,7 @@ export function SesionProvider({ children }) {
   )
 
   // Al confirmar el correo, actualiza la sesión guardada para quitar el aviso.
-  const marcarVerificado = useCallback((usuarioId) => {
+  const aplicarVerificado = useCallback((usuarioId) => {
     setSesion((actual) => {
       if (!actual || actual.usuario.id !== usuarioId) return actual
       const nueva = { ...actual, usuario: { ...actual.usuario, verificado: true } }
@@ -74,6 +76,26 @@ export function SesionProvider({ children }) {
       return nueva
     })
   }, [])
+
+  // El enlace del correo se abre en otra pestaña: se avisa a las demás
+  // pestañas abiertas de la tienda para que también quiten el aviso.
+  const marcarVerificado = useCallback((usuarioId) => {
+    aplicarVerificado(usuarioId)
+    if ('BroadcastChannel' in window) {
+      const canal = new BroadcastChannel(CANAL)
+      canal.postMessage({ tipo: 'verificado', usuarioId })
+      canal.close()
+    }
+  }, [aplicarVerificado])
+
+  useEffect(() => {
+    if (!('BroadcastChannel' in window)) return
+    const canal = new BroadcastChannel(CANAL)
+    canal.onmessage = (e) => {
+      if (e.data?.tipo === 'verificado' && Number.isInteger(e.data.usuarioId)) aplicarVerificado(e.data.usuarioId)
+    }
+    return () => canal.close()
+  }, [aplicarVerificado])
 
   // Cierra la sesión sola cuando el token vence (hoy dura 15 minutos).
   useEffect(() => {

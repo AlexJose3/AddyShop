@@ -12,9 +12,11 @@ export default defineConfig({
         target: 'http://localhost:4000',
         rewrite: (ruta) => ruta.replace(/^\/api/, ''),
       },
+      // ws: true también reenvía las suscripciones (WebSocket) del seguimiento en vivo.
       '/graphql': {
         target: 'http://localhost:8080',
         rewrite: () => '/v1/graphql',
+        ws: true,
       },
     },
   },

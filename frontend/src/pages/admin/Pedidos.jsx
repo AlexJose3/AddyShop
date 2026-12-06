@@ -3,15 +3,29 @@ import { useHasura } from '../../lib/useHasura'
 import { formatoPrecio } from '../../lib/formato'
 
 const ESTADOS = ['pendiente', 'pagado', 'fallido', 'cancelado']
+const ENVIOS = [
+  ['', 'Sin iniciar'],
+  ['preparando', 'Preparando'],
+  ['enviado', 'Enviado'],
+  ['en_reparto', 'En reparto'],
+  ['entregado', 'Entregado'],
+]
+const NOMBRE_ENVIO = Object.fromEntries(ENVIOS)
 
 const LISTA = `
   query PedidosAdmin {
     pedidos(order_by: { fecha: desc }) {
-      id total estado fecha pago_confirmado_en wompi_referencia
+      id total estado estado_envio transportadora numero_guia fecha pago_confirmado_en wompi_referencia
       nombre_envio direccion_envio ciudad_envio codigo_postal telefono_envio
       user { username email }
       detalles { id talla cantidad precio producto { nombre } }
     }
+  }
+`
+// Cada cambio queda en el historial que ve el cliente (lo registra un trigger en la base).
+const GUARDAR_ENVIO = `
+  mutation EnvioPedido($id: Int!, $envio: pedidos_set_input!) {
+    update_pedidos_by_pk(pk_columns: { id: $id }, _set: $envio) { id }
   }
 `
 const CAMBIAR_ESTADO = `
@@ -45,6 +59,18 @@ export default function Pedidos() {
     }
   }
 
+  async function guardarEnvio(pedido, envio) {
+    setError('')
+    try {
+      await hasura(GUARDAR_ENVIO, { id: pedido.id, envio })
+      cargar()
+      return true
+    } catch (e) {
+      setError(e.message)
+      return false
+    }
+  }
+
   if (!pedidos) return error ? <p className="error">{error}</p> : <p className="mensaje">Cargando…</p>
 
   const visibles = filtro === 'todos' ? pedidos : pedidos.filter((p) => p.estado === filtro)
@@ -65,7 +91,7 @@ export default function Pedidos() {
       ) : (
         <table className="tabla">
           <thead>
-            <tr><th>#</th><th>Cliente</th><th>Total</th><th>Fecha</th><th>Estado</th><th></th></tr>
+            <tr><th>#</th><th>Cliente</th><th>Total</th><th>Fecha</th><th>Estado</th><th>Envío</th><th></th></tr>
           </thead>
           <tbody>
             {visibles.map((p) => (
@@ -85,6 +111,11 @@ export default function Pedidos() {
                     </select>
                   </td>
                   <td>
+                    {p.estado_envio
+                      ? <span className={`estado estado-${p.estado_envio}`}>{NOMBRE_ENVIO[p.estado_envio]}</span>
+                      : <small>{p.estado === 'pagado' ? 'Por preparar' : '—'}</small>}
+                  </td>
+                  <td>
                     <button className="enlace-boton" onClick={() => setAbierto(abierto === p.id ? null : p.id)}>
                       {abierto === p.id ? 'Ocultar' : 'Ver detalle'}
                     </button>
@@ -92,7 +123,12 @@ export default function Pedidos() {
                 </tr>
                 {abierto === p.id && (
                   <tr className="detalle">
-                    <td colSpan={6}>
+                    <td colSpan={7}>
+                      {p.estado === 'pagado' ? (
+                        <EditorEnvio pedido={p} onGuardar={guardarEnvio} />
+                      ) : (
+                        <p className="ayuda">El envío se puede actualizar cuando el pedido esté pagado.</p>
+                      )}
                       <div className="detalle-grid">
                         <div>
                           <h3>Envío</h3>
@@ -131,5 +167,53 @@ export default function Pedidos() {
         </table>
       )}
     </>
+  )
+}
+
+// Formulario corto para avanzar el envío y dar la guía al cliente.
+function EditorEnvio({ pedido, onGuardar }) {
+  const [envio, setEnvio] = useState({
+    estado_envio: pedido.estado_envio ?? '',
+    transportadora: pedido.transportadora ?? '',
+    numero_guia: pedido.numero_guia ?? '',
+  })
+  const [guardando, setGuardando] = useState(false)
+  const [listo, setListo] = useState(false)
+  const cambio = (campo) => (e) => {
+    setListo(false)
+    setEnvio((v) => ({ ...v, [campo]: e.target.value }))
+  }
+
+  async function guardar(e) {
+    e.preventDefault()
+    setGuardando(true)
+    const ok = await onGuardar(pedido, {
+      estado_envio: envio.estado_envio || null,
+      transportadora: envio.transportadora.trim() || null,
+      numero_guia: envio.numero_guia.trim() || null,
+    })
+    setGuardando(false)
+    setListo(ok)
+  }
+
+  return (
+    <form className="envio-admin" onSubmit={guardar}>
+      <label>
+        Estado del envío
+        <select value={envio.estado_envio} onChange={cambio('estado_envio')}>
+          {ENVIOS.map(([valor, nombre]) => <option key={valor} value={valor}>{nombre}</option>)}
+        </select>
+      </label>
+      <label>
+        Transportadora
+        <input value={envio.transportadora} onChange={cambio('transportadora')} maxLength={60} placeholder="Servientrega" />
+      </label>
+      <label>
+        Número de guía
+        <input value={envio.numero_guia} onChange={cambio('numero_guia')} maxLength={60} />
+      </label>
+      <button className="boton" disabled={guardando}>{guardando ? 'Guardando…' : 'Guardar envío'}</button>
+      {listo && <span className="ayuda">Guardado. El cliente ya lo ve.</span>}
+    </form>
   )
 }
