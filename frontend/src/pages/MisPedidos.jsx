@@ -2,6 +2,7 @@ import { Link, Navigate } from 'react-router-dom'
 import { useSesion } from '../lib/sesion'
 import { useSuscripcion } from '../lib/suscripcion'
 import { formatoPrecio } from '../lib/formato'
+import { urlRastreo } from '../lib/transportadoras'
 
 // Suscripción: Hasura (rol "user") solo devuelve los pedidos del dueño del
 // token, y avisa en cuanto cambian (pago confirmado, envío, entrega...).
@@ -20,8 +21,9 @@ const PASOS = [
   { clave: 'recibido', titulo: 'Recibido', texto: 'Recibimos tu pedido.' },
   { clave: 'pagado', titulo: 'Pagado', texto: 'Tu pago fue confirmado.' },
   { clave: 'preparando', titulo: 'Preparando', texto: 'Estamos alistando tus prendas.' },
-  { clave: 'enviado', titulo: 'Enviado', texto: 'Tu paquete salió de la tienda.' },
-  { clave: 'en_reparto', titulo: 'En reparto', texto: 'Va camino a tu dirección.' },
+  // Lo que pasa en la transportadora (en bodega, en reparto...) se ve en su
+  // página de rastreo, con el botón que aparece junto a la guía.
+  { clave: 'enviado', titulo: 'Enviado', texto: 'Tu paquete va con la transportadora. Rastréalo con tu guía.' },
   { clave: 'entregado', titulo: 'Entregado', texto: '¡Disfrútalo!' },
 ]
 const NOMBRES = {
@@ -110,11 +112,23 @@ export default function MisPedidos() {
               <Seguimiento pedido={p} />
 
               {(p.transportadora || p.numero_guia) && (
-                <p className="guia-envio">
-                  {p.transportadora && <>Transportadora: <strong>{p.transportadora}</strong></>}
-                  {p.transportadora && p.numero_guia && ' · '}
-                  {p.numero_guia && <>Guía: <strong>{p.numero_guia}</strong></>}
-                </p>
+                <div className="guia-envio">
+                  <span>
+                    {p.transportadora && <>Transportadora: <strong>{p.transportadora}</strong></>}
+                    {p.transportadora && p.numero_guia && ' · '}
+                    {p.numero_guia && <>Guía: <strong>{p.numero_guia}</strong></>}
+                  </span>
+                  {urlRastreo(p.transportadora, p.numero_guia) && p.estado !== 'cancelado' && (
+                    <a
+                      className="boton boton-rastreo"
+                      href={urlRastreo(p.transportadora, p.numero_guia)}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      Rastrear en {p.transportadora} ↗
+                    </a>
+                  )}
+                </div>
               )}
 
               <details className="pedido-mas">

@@ -23,9 +23,13 @@ const escapar = (t) =>
   String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 // detalles (opcional): líneas cortas que van en un recuadro gris (guía, productos...).
-function plantilla({ titulo, saludo, parrafo, detalles = [], boton, enlace, nota }) {
+// secundario (opcional): { texto, enlace } para un enlace sencillo bajo el botón.
+function plantilla({ titulo, saludo, parrafo, detalles = [], boton, enlace, secundario = null, nota }) {
   const recuadro = detalles.length
     ? `<tr><td style="padding-bottom:24px"><div style="background:#f6f6f6;border-radius:8px;padding:14px 16px;font-size:14px;line-height:1.7">${detalles.map(escapar).join('<br>')}</div></td></tr>`
+    : '';
+  const otroEnlace = secundario
+    ? `<tr><td align="center" style="padding-bottom:24px;font-size:14px"><a href="${escapar(secundario.enlace)}" style="color:#000">${escapar(secundario.texto)}</a></td></tr>`
     : '';
   return `<!doctype html>
 <html lang="es"><body style="margin:0;background:#f4f4f4;font-family:Arial,sans-serif;color:#222">
@@ -40,6 +44,7 @@ function plantilla({ titulo, saludo, parrafo, detalles = [], boton, enlace, nota
         <tr><td align="center" style="padding-bottom:24px">
           <a href="${escapar(enlace)}" style="background:#000;color:#fff;text-decoration:none;padding:12px 28px;border-radius:999px;font-weight:bold;display:inline-block">${escapar(boton)}</a>
         </td></tr>
+        ${otroEnlace}
         <tr><td style="font-size:13px;color:#777;line-height:1.5">${escapar(nota)}<br><br>Si el botón no funciona, copia este enlace en tu navegador:<br><span style="word-break:break-all">${escapar(enlace)}</span></td></tr>
       </table>
     </td></tr>

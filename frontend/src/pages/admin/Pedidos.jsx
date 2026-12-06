@@ -2,13 +2,13 @@ import { Fragment, useCallback, useEffect, useState } from 'react'
 import { useHasura } from '../../lib/useHasura'
 import { useSesion } from '../../lib/sesion'
 import { formatoPrecio } from '../../lib/formato'
+import { TRANSPORTADORAS, urlRastreo } from '../../lib/transportadoras'
 
 const ESTADOS = ['pendiente', 'pagado', 'fallido', 'cancelado']
 const ENVIOS = [
   ['', 'Sin iniciar'],
   ['preparando', 'Preparando'],
   ['enviado', 'Enviado'],
-  ['en_reparto', 'En reparto'],
   ['entregado', 'Entregado'],
 ]
 const NOMBRE_ENVIO = Object.fromEntries(ENVIOS)
@@ -178,7 +178,8 @@ export default function Pedidos() {
 function EditorEnvio({ pedido, onGuardar }) {
   const [envio, setEnvio] = useState({
     estado_envio: pedido.estado_envio ?? '',
-    transportadora: pedido.transportadora ?? '',
+    // Si solo hay una transportadora, viene ya elegida.
+    transportadora: pedido.transportadora ?? (Object.keys(TRANSPORTADORAS).length === 1 ? Object.keys(TRANSPORTADORAS)[0] : ''),
     numero_guia: pedido.numero_guia ?? '',
   })
   const [guardando, setGuardando] = useState(false)
@@ -193,8 +194,8 @@ function EditorEnvio({ pedido, onGuardar }) {
     setGuardando(true)
     const respuesta = await onGuardar(pedido, {
       estado_envio: envio.estado_envio || null,
-      transportadora: envio.transportadora.trim() || null,
-      numero_guia: envio.numero_guia.trim() || null,
+      transportadora: envio.transportadora || null,
+      numero_guia: guiaLimpia || null,
     })
     setGuardando(false)
     setResultado(respuesta)
@@ -202,7 +203,12 @@ function EditorEnvio({ pedido, onGuardar }) {
 
   const avisado = pedido.aviso_envio_en
     ? `Correo de envío mandado el ${new Date(pedido.aviso_envio_en).toLocaleString('es-CO')}.`
-    : 'Al guardar como "Enviado" le llega un correo al cliente con la transportadora y la guía.'
+    : 'Al guardar como "Enviado" le llega un correo al cliente con la guía y el botón para rastrearla.'
+  const formato = TRANSPORTADORAS[envio.transportadora]
+  // La guía sin espacios ni guiones ("560 0000-0000" → "56000000000").
+  const guiaLimpia = envio.numero_guia.replace(/[\s-]/g, '')
+  const guiaMal = Boolean(guiaLimpia && formato && !formato.guia.test(guiaLimpia))
+  const rastreo = !guiaMal ? urlRastreo(envio.transportadora, guiaLimpia) : null
 
   return (
     <form className="envio-admin" onSubmit={guardar}>
@@ -214,16 +220,29 @@ function EditorEnvio({ pedido, onGuardar }) {
       </label>
       <label>
         Transportadora
-        <input value={envio.transportadora} onChange={cambio('transportadora')} maxLength={60} placeholder="Servientrega" />
+        <select value={envio.transportadora} onChange={cambio('transportadora')}>
+          <option value="">—</option>
+          {Object.keys(TRANSPORTADORAS).map((t) => <option key={t}>{t}</option>)}
+        </select>
       </label>
       <label>
         Número de guía
-        <input value={envio.numero_guia} onChange={cambio('numero_guia')} maxLength={60} />
+        <input
+          value={envio.numero_guia}
+          onChange={cambio('numero_guia')}
+          inputMode="numeric"
+          maxLength={20}
+          placeholder={formato?.formato}
+          required={envio.estado_envio === 'enviado'}
+          aria-invalid={guiaMal}
+        />
       </label>
-      <button className="boton" disabled={guardando}>{guardando ? 'Guardando…' : 'Guardar envío'}</button>
+      <button className="boton" disabled={guardando || guiaMal}>{guardando ? 'Guardando…' : 'Guardar envío'}</button>
       {resultado?.correo === 'enviado' && <span className="ayuda">Guardado. Le enviamos un correo al cliente avisando que va en camino.</span>}
       {resultado?.correo === 'fallo' && <span className="error">Guardado, pero el correo no salió. Guarda de nuevo como "Enviado" para reintentar.</span>}
       {resultado && !resultado.correo && <span className="ayuda">Guardado. El cliente ya lo ve.</span>}
+      {guiaMal && <span className="error">La guía de {envio.transportadora} debe tener {formato.formato}.</span>}
+      {rastreo && <a className="envio-rastreo" href={rastreo} target="_blank" rel="noreferrer">Probar rastreo ↗</a>}
       <p className="ayuda envio-nota">{avisado}</p>
     </form>
   )

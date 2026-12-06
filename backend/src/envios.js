@@ -8,7 +8,17 @@ const pool = require('./db');
 const { soloAdmin } = require('./auth');
 const correo = require('./correo');
 
-const ESTADOS_ENVIO = ['preparando', 'enviado', 'en_reparto', 'entregado'];
+const ESTADOS_ENVIO = ['preparando', 'enviado', 'entregado'];
+
+// Transportadoras con las que trabaja la tienda: formato de su guía y su
+// página de rastreo (la misma lista está en frontend/src/lib/transportadoras.js).
+const TRANSPORTADORAS = {
+  Coordinadora: {
+    guia: /^\d{11}$/,
+    formato: '11 números',
+    rastreo: (guia) => `https://coordinadora.com/rastreo/rastreo-de-guia/detalle-de-rastreo-de-guia/?guia=${guia}`,
+  },
+};
 const frontend = () => (process.env.FRONTEND_URL || 'http://localhost:5173').replace(/\/$/, '');
 const formatoPrecio = (v) =>
   new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(v);
@@ -24,7 +34,9 @@ function textoCorto(valor) {
 
 async function avisarEnvio(pedido, detalles) {
   const nombre = pedido.username.split(' ')[0];
-  const enlace = `${frontend()}/mis-pedidos`;
+  const misPedidos = `${frontend()}/mis-pedidos`;
+  const transportadora = TRANSPORTADORAS[pedido.transportadora];
+  const rastreo = transportadora && pedido.numero_guia ? transportadora.rastreo(pedido.numero_guia) : null;
   const guia = [
     pedido.transportadora && `Transportadora: ${pedido.transportadora}`,
     pedido.numero_guia && `Número de guía: ${pedido.numero_guia}`,
@@ -42,16 +54,20 @@ async function avisarEnvio(pedido, detalles) {
       ...productos,
       `Total: ${formatoPrecio(pedido.total)}`,
       '',
-      `Sigue tu pedido en vivo: ${enlace}`,
+      ...(rastreo ? [`Rastrea tu paquete en ${pedido.transportadora}: ${rastreo}`] : []),
+      `Sigue tu pedido en AddyShop: ${misPedidos}`,
     ].join('\n'),
     html: correo.plantilla({
       titulo: '¡Tu pedido va en camino!',
       saludo: `Hola ${nombre},`,
       parrafo: `Tu pedido #${pedido.id} ya salió de la tienda y va para ${pedido.direccion_envio}, ${pedido.ciudad_envio}.`,
       detalles: [...guia, ...productos, `Total: ${formatoPrecio(pedido.total)}`],
-      boton: 'Seguir mi pedido',
-      enlace,
-      nota: 'Puedes ver en qué va tu pedido en cualquier momento desde "Mis pedidos".',
+      boton: rastreo ? `Rastrear en ${pedido.transportadora}` : 'Seguir mi pedido',
+      enlace: rastreo ?? misPedidos,
+      secundario: rastreo ? { texto: 'Ver mi pedido en AddyShop', enlace: misPedidos } : null,
+      nota: rastreo
+        ? `En la página de ${pedido.transportadora} ves en qué va tu paquete hasta que llegue. También puedes verlo en "Mis pedidos".`
+        : 'Puedes ver en qué va tu pedido en cualquier momento desde "Mis pedidos".',
     }),
   });
 }
@@ -62,7 +78,9 @@ router.patch('/admin/pedidos/:id/envio', soloAdmin, async (req, res) => {
   const id = Number(req.params.id);
   const { estado_envio: estadoEnvio = null } = req.body ?? {};
   const transportadora = textoCorto(req.body?.transportadora);
-  const numeroGuia = textoCorto(req.body?.numero_guia);
+  // La guía se guarda sin espacios ni guiones ("560 0000-0000" → "56000000000").
+  const guiaEscrita = textoCorto(req.body?.numero_guia);
+  const numeroGuia = guiaEscrita ? guiaEscrita.replace(/[\s-]/g, '') : guiaEscrita;
 
   if (!Number.isInteger(id) || id <= 0) return res.status(400).json({ error: 'Pedido inválido.' });
   if (estadoEnvio !== null && !ESTADOS_ENVIO.includes(estadoEnvio)) {
@@ -70,6 +88,20 @@ router.patch('/admin/pedidos/:id/envio', soloAdmin, async (req, res) => {
   }
   if (transportadora === undefined || numeroGuia === undefined) {
     return res.status(400).json({ error: 'La transportadora y la guía deben tener máximo 60 caracteres.' });
+  }
+  if (transportadora !== null && !TRANSPORTADORAS[transportadora]) {
+    return res.status(400).json({ error: 'Transportadora no disponible.' });
+  }
+  if (numeroGuia !== null && transportadora === null) {
+    return res.status(400).json({ error: 'Elige la transportadora de la guía.' });
+  }
+  if (numeroGuia !== null && !TRANSPORTADORAS[transportadora].guia.test(numeroGuia)) {
+    const { formato } = TRANSPORTADORAS[transportadora];
+    return res.status(400).json({ error: `La guía de ${transportadora} debe tener ${formato}.` });
+  }
+  // El correo de "va en camino" sale al marcar Enviado: debe llevar con qué rastrearlo.
+  if (estadoEnvio === 'enviado' && (transportadora === null || numeroGuia === null)) {
+    return res.status(400).json({ error: 'Para marcar como Enviado elige la transportadora y escribe el número de guía.' });
   }
 
   const cliente = await pool.connect();
