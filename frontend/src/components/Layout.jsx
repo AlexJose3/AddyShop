@@ -1,7 +1,8 @@
-import { useState } from 'react'
-import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
+import { startTransition, useState } from 'react'
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useCarrito } from '../lib/carrito'
 import { useSesion } from '../lib/sesion'
+import AvisoVerificacion from './AvisoVerificacion'
 
 function IconoCarrito() {
   return (
@@ -19,19 +20,31 @@ export default function Layout() {
   const { usuario, esAdmin, cerrarSesion } = useSesion()
   const [menuAbierto, setMenuAbierto] = useState(false)
   const { pathname } = useLocation()
+  const navigate = useNavigate()
+
+  // React Router hace la navegación como "transición" (baja prioridad).
+  // Si la sesión se borrara aparte, el panel admin alcanzaría a ver "sin sesión"
+  // y mandaría al login. Dentro de la misma transición, ambos cambios van juntos.
+  function salir() {
+    startTransition(() => {
+      navigate('/', { replace: true })
+      cerrarSesion()
+    })
+  }
   const enInicio = pathname === '/'
 
   return (
     <div className={enInicio ? 'pagina pagina-inicio' : 'pagina'}>
-      <header className="cabecera">
+      <header className="cabecera" onKeyDown={(e) => { if (e.key === 'Escape') setMenuAbierto(false) }}>
         <div className="logo">
           <button
             className="menu-toggle"
-            aria-label="Abrir menú"
+            aria-label={menuAbierto ? 'Cerrar menú' : 'Abrir menú'}
             aria-expanded={menuAbierto}
+            aria-controls="menu-principal"
             onClick={() => setMenuAbierto((v) => !v)}
           >
-            ☰
+            {menuAbierto ? '✕' : '☰'}
           </button>
           <Link to="/" className="logo-texto">
             <span className="addy">Addy</span>
@@ -40,7 +53,7 @@ export default function Layout() {
         </div>
 
         <nav>
-          <ul className={menuAbierto ? 'mostrar' : ''} onClick={() => setMenuAbierto(false)}>
+          <ul id="menu-principal" className={menuAbierto ? 'mostrar' : ''} onClick={() => setMenuAbierto(false)}>
             <li><NavLink to="/" end>Inicio</NavLink></li>
             <li><NavLink to="/catalogo">Catálogo</NavLink></li>
             <li>
@@ -52,9 +65,10 @@ export default function Layout() {
             {usuario ? (
               <>
                 {/* React escapa el texto: el nombre no puede inyectar HTML */}
+                <li><NavLink to="/mis-pedidos">Mis pedidos</NavLink></li>
                 {esAdmin && <li><NavLink to="/admin">Panel admin</NavLink></li>}
                 <li className="bienvenida">Hola, {usuario.nombre}</li>
-                <li><button className="enlace-boton" onClick={cerrarSesion}>Cerrar sesión</button></li>
+                <li><button className="enlace-boton" onClick={salir}>Cerrar sesión</button></li>
               </>
             ) : (
               <li><NavLink to="/login" className="boton-sesion">Iniciar sesión</NavLink></li>
@@ -63,6 +77,7 @@ export default function Layout() {
         </nav>
       </header>
 
+      <AvisoVerificacion />
       <main>
         <Outlet />
       </main>

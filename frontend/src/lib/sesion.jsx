@@ -34,19 +34,45 @@ export function SesionProvider({ children }) {
     setSesion(null)
   }, [])
 
-  const iniciarSesion = useCallback(async (usuario, password) => {
-    const res = await fetch('/api/auth/login', {
+  // Llama al backend y, si responde bien, guarda la sesión que devuelve.
+  const pedirSesion = useCallback(async (ruta, cuerpo, mensajeError) => {
+    const res = await fetch(ruta, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ usuario, password }),
+      body: JSON.stringify(cuerpo),
     })
     const datos = await res.json().catch(() => ({}))
-    if (!res.ok) throw new Error(datos.error || 'No se pudo iniciar sesión.')
+    if (!res.ok) {
+      const error = new Error(datos.error || mensajeError)
+      error.campo = datos.campo
+      throw error
+    }
 
     const nueva = { token: datos.token, usuario: datos.usuario }
     sessionStorage.setItem(CLAVE, JSON.stringify(nueva))
     setSesion(nueva)
     return nueva.usuario
+  }, [])
+
+  const iniciarSesion = useCallback(
+    (usuario, password) => pedirSesion('/api/auth/login', { usuario, password }, 'No se pudo iniciar sesión.'),
+    [pedirSesion]
+  )
+
+  // Crea la cuenta y deja a la persona con la sesión iniciada.
+  const registrarse = useCallback(
+    (datos) => pedirSesion('/api/auth/registro', datos, 'No se pudo crear la cuenta.'),
+    [pedirSesion]
+  )
+
+  // Al confirmar el correo, actualiza la sesión guardada para quitar el aviso.
+  const marcarVerificado = useCallback((usuarioId) => {
+    setSesion((actual) => {
+      if (!actual || actual.usuario.id !== usuarioId) return actual
+      const nueva = { ...actual, usuario: { ...actual.usuario, verificado: true } }
+      sessionStorage.setItem(CLAVE, JSON.stringify(nueva))
+      return nueva
+    })
   }, [])
 
   // Cierra la sesión sola cuando el token vence (hoy dura 15 minutos).
@@ -62,9 +88,20 @@ export function SesionProvider({ children }) {
     usuario: sesion?.usuario ?? null,
     esAdmin: sesion?.usuario?.rol === 'admin',
     iniciarSesion,
+    registrarse,
+    marcarVerificado,
     cerrarSesion,
   }
   return <SesionContext.Provider value={valor}>{children}</SesionContext.Provider>
+}
+
+// A dónde mandar a alguien después de entrar: a la página de la que venía,
+// salvo que sea del panel admin y no sea administrador (o no haya destino).
+// eslint-disable-next-line react-refresh/only-export-components
+export function destinoTrasEntrar(desde, usuario) {
+  if (!desde || desde === '/login' || desde === '/registro') return '/catalogo'
+  if (desde.startsWith('/admin') && usuario?.rol !== 'admin') return '/catalogo'
+  return desde
 }
 
 // eslint-disable-next-line react-refresh/only-export-components

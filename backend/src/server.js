@@ -7,6 +7,9 @@ const bcrypt = require('bcryptjs');
 const pool = require('./db');
 const { emitirToken } = require('./auth');
 const rutasImagenes = require('./imagenes');
+const rutasRegistro = require('./registro');
+const rutasPagos = require('./pagos');
+const rutasVerificacion = require('./verificacion');
 
 const app = express();
 
@@ -18,6 +21,9 @@ app.use(
 );
 app.use(express.json({ limit: '100kb' }));
 app.use(rutasImagenes);
+app.use(rutasRegistro);
+app.use(rutasPagos);
+app.use(rutasVerificacion);
 
 const limiteLogin = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -35,7 +41,7 @@ app.post('/auth/login', limiteLogin, async (req, res) => {
     }
 
     const { rows } = await pool.query(
-      'SELECT id, username, rol, password FROM users WHERE lower(email) = lower($1::text) OR phone = $1::text',
+      'SELECT id, username, rol, verified, password FROM users WHERE lower(email) = lower($1::text) OR phone = $1::text',
       [identificador]
     );
     const fila = rows[0];
@@ -49,7 +55,7 @@ app.post('/auth/login', limiteLogin, async (req, res) => {
 
     res.json({
       token: emitirToken(fila),
-      usuario: { id: fila.id, nombre: fila.username, rol: fila.rol },
+      usuario: { id: fila.id, nombre: fila.username, rol: fila.rol, verificado: fila.verified },
     });
   } catch (err) {
     console.error('Error en login:', err);

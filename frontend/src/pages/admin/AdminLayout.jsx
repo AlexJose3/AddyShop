@@ -1,4 +1,4 @@
-import { Navigate, NavLink, Outlet, useLocation } from 'react-router-dom'
+import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useSesion } from '../../lib/sesion'
 
 // Ocultar el panel es solo comodidad: la protección real la dan los
@@ -8,7 +8,15 @@ export default function AdminLayout() {
   const { pathname } = useLocation()
 
   if (!usuario) return <Navigate to="/login" state={{ desde: pathname }} replace />
-  if (!esAdmin) return <p className="mensaje error">No tienes permiso para ver esta página.</p>
+  if (!esAdmin) {
+    return (
+      <section className="mensaje">
+        <h1>Esta sección es solo para administradores</h1>
+        <p>Tu cuenta ({usuario.nombre}) no tiene acceso al panel.</p>
+        <Link to="/catalogo" className="boton">Ir al catálogo</Link>
+      </section>
+    )
+  }
 
   return (
     <div className="admin">

@@ -1,25 +1,25 @@
 import { useState } from 'react'
-import { Navigate, useLocation, useNavigate } from 'react-router-dom'
-import { useSesion } from '../lib/sesion'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
+import { destinoTrasEntrar, useSesion } from '../lib/sesion'
 
 export default function Login() {
   const { usuario, iniciarSesion } = useSesion()
   const navigate = useNavigate()
-  const destino = useLocation().state?.desde || '/catalogo'
+  const desde = useLocation().state?.desde
   const [identificador, setIdentificador] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [enviando, setEnviando] = useState(false)
 
-  if (usuario) return <Navigate to={destino} replace />
+  if (usuario) return <Navigate to={destinoTrasEntrar(desde, usuario)} replace />
 
   async function alEnviar(e) {
     e.preventDefault()
     setError('')
     setEnviando(true)
     try {
-      await iniciarSesion(identificador.trim(), password)
-      navigate(destino, { replace: true })
+      const nuevo = await iniciarSesion(identificador.trim(), password)
+      navigate(destinoTrasEntrar(desde, nuevo), { replace: true })
     } catch (err) {
       setError(err.message)
     } finally {
@@ -55,6 +55,9 @@ export default function Login() {
           {enviando ? 'Entrando…' : 'Entrar'}
         </button>
       </form>
+      <p className="cambiar-form">
+        ¿No tienes cuenta? <Link to="/registro" state={{ desde }}>Regístrate</Link>
+      </p>
     </section>
   )
 }

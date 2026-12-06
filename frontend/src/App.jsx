@@ -6,6 +6,11 @@ import Carrito from './pages/Carrito'
 import Catalogo from './pages/Catalogo'
 import Inicio from './pages/Inicio'
 import Login from './pages/Login'
+import Registro from './pages/Registro'
+import Pago from './pages/Pago'
+import PagoResultado from './pages/PagoResultado'
+import MisPedidos from './pages/MisPedidos'
+import Verificar from './pages/Verificar'
 import AdminLayout from './pages/admin/AdminLayout'
 import Dashboard from './pages/admin/Dashboard'
 import Pedidos from './pages/admin/Pedidos'
@@ -33,6 +38,11 @@ export default function App() {
               <Route path="catalogo" element={<Catalogo />} />
               <Route path="carrito" element={<Carrito />} />
               <Route path="login" element={<Login />} />
+              <Route path="registro" element={<Registro />} />
+              <Route path="pago" element={<Pago />} />
+              <Route path="pago/resultado" element={<PagoResultado />} />
+              <Route path="mis-pedidos" element={<MisPedidos />} />
+              <Route path="verificar" element={<Verificar />} />
               <Route path="admin" element={<AdminLayout />}>
                 <Route index element={<Dashboard />} />
                 <Route path="productos" element={<Productos />} />

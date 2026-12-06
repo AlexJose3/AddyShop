@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 
 const CLAVE = 'addyshop.carrito'
 const CarritoContext = createContext(null)
@@ -21,6 +21,10 @@ export function CarritoProvider({ children }) {
   useEffect(() => {
     localStorage.setItem(CLAVE, JSON.stringify(items))
   }, [items])
+
+  // vaciar no cambia entre renders: se puede usar en efectos sin provocar
+  // que se vuelvan a ejecutar cada vez que cambia el carrito.
+  const vaciar = useCallback(() => setItems((actual) => (actual.length ? [] : actual)), [])
 
   const valor = useMemo(() => {
     const agregar = (producto, talla, cantidad) =>
@@ -50,11 +54,11 @@ export function CarritoProvider({ children }) {
       agregar,
       cambiarCantidad,
       quitar,
-      vaciar: () => setItems([]),
+      vaciar,
       totalUnidades: items.reduce((s, i) => s + i.cantidad, 0),
       total: items.reduce((s, i) => s + i.precio * i.cantidad, 0),
     }
-  }, [items])
+  }, [items, vaciar])
 
   return <CarritoContext.Provider value={valor}>{children}</CarritoContext.Provider>
 }

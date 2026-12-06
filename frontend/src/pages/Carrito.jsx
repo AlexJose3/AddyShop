@@ -48,9 +48,7 @@ export default function Carrito() {
         <button className="enlace-boton" onClick={vaciar}>Vaciar carrito</button>
         <p className="total">Total: <strong>{formatoPrecio(total)}</strong></p>
         {usuario ? (
-          <button className="boton" disabled title="El pago con Wompi es el siguiente paso de la migración">
-            Pagar (próximamente)
-          </button>
+          <Link to="/pago" className="boton">Continuar al pago</Link>
         ) : (
           <Link to="/login" state={{ desde: '/carrito' }} className="boton">
             Inicia sesión para pagar

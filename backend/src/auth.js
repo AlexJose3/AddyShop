@@ -24,22 +24,34 @@ function emitirToken(usuario) {
 
 // Middleware: deja pasar solo peticiones con un JWT válido de administrador.
 // Usa la misma clave y el mismo algoritmo que Hasura para validar la firma.
-function soloAdmin(req, res, next) {
+// Valida el JWT de la cabecera Authorization. Devuelve { usuarioId, rol }
+// o null si no hay token o no es válido.
+function leerSesion(req) {
   const [tipo, token] = (req.headers.authorization || '').split(' ');
-  if (tipo !== 'Bearer' || !token) {
-    return res.status(401).json({ error: 'Inicia sesión.' });
-  }
+  if (tipo !== 'Bearer' || !token) return null;
   try {
     const datos = jwt.verify(token, process.env.JWT_SECRET, { algorithms: ['HS256'] });
     const claims = datos['https://hasura.io/jwt/claims'] || {};
-    if (claims['x-hasura-default-role'] !== 'tienda_admin') {
-      return res.status(403).json({ error: 'Solo administradores.' });
-    }
-    req.usuarioId = Number(claims['x-hasura-user-id']);
-    next();
+    return { usuarioId: Number(claims['x-hasura-user-id']), rol: claims['x-hasura-default-role'] };
   } catch {
-    return res.status(401).json({ error: 'Sesión vencida o inválida.' });
+    return null;
   }
 }
 
-module.exports = { emitirToken, soloAdmin };
+// Middleware: cualquier usuario con sesión válida.
+function conSesion(req, res, next) {
+  const sesion = leerSesion(req);
+  if (!sesion) return res.status(401).json({ error: 'Inicia sesión de nuevo.' });
+  req.usuarioId = sesion.usuarioId;
+  next();
+}
+
+function soloAdmin(req, res, next) {
+  const sesion = leerSesion(req);
+  if (!sesion) return res.status(401).json({ error: 'Sesión vencida o inválida.' });
+  if (sesion.rol !== 'tienda_admin') return res.status(403).json({ error: 'Solo administradores.' });
+  req.usuarioId = sesion.usuarioId;
+  next();
+}
+
+module.exports = { emitirToken, conSesion, soloAdmin };
