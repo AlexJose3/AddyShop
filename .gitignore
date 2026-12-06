@@ -1,0 +1,9 @@
+.env
+node_modules/
+*.sql
+respaldos/
+addyshop-config.php
+
+dist/
+uploads/
+!db/migraciones/*.sql

@@ -1,0 +1,60 @@
+import { useState } from 'react'
+import { Navigate, useLocation, useNavigate } from 'react-router-dom'
+import { useSesion } from '../lib/sesion'
+
+export default function Login() {
+  const { usuario, iniciarSesion } = useSesion()
+  const navigate = useNavigate()
+  const destino = useLocation().state?.desde || '/catalogo'
+  const [identificador, setIdentificador] = useState('')
+  const [password, setPassword] = useState('')
+  const [error, setError] = useState('')
+  const [enviando, setEnviando] = useState(false)
+
+  if (usuario) return <Navigate to={destino} replace />
+
+  async function alEnviar(e) {
+    e.preventDefault()
+    setError('')
+    setEnviando(true)
+    try {
+      await iniciarSesion(identificador.trim(), password)
+      navigate(destino, { replace: true })
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setEnviando(false)
+    }
+  }
+
+  return (
+    <section className="tarjeta-form">
+      <h1>Iniciar sesión</h1>
+      <form onSubmit={alEnviar}>
+        <label>
+          Correo o celular
+          <input
+            value={identificador}
+            onChange={(e) => setIdentificador(e.target.value)}
+            autoComplete="username"
+            required
+          />
+        </label>
+        <label>
+          Contraseña
+          <input
+            type="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            autoComplete="current-password"
+            required
+          />
+        </label>
+        {error && <p className="error" role="alert">{error}</p>}
+        <button className="boton" disabled={enviando}>
+          {enviando ? 'Entrando…' : 'Entrar'}
+        </button>
+      </form>
+    </section>
+  )
+}

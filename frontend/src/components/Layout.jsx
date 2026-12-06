@@ -1,0 +1,77 @@
+import { useState } from 'react'
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
+import { useCarrito } from '../lib/carrito'
+import { useSesion } from '../lib/sesion'
+
+function IconoCarrito() {
+  return (
+    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+      <path
+        fill="currentColor"
+        d="M7 18a2 2 0 1 0 0 4 2 2 0 0 0 0-4Zm10 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4ZM3 2h2.6l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 1.9-1.4L22 6H6.4L5.9 4H3V2Z"
+      />
+    </svg>
+  )
+}
+
+export default function Layout() {
+  const { totalUnidades } = useCarrito()
+  const { usuario, esAdmin, cerrarSesion } = useSesion()
+  const [menuAbierto, setMenuAbierto] = useState(false)
+  const { pathname } = useLocation()
+  const enInicio = pathname === '/'
+
+  return (
+    <div className={enInicio ? 'pagina pagina-inicio' : 'pagina'}>
+      <header className="cabecera">
+        <div className="logo">
+          <button
+            className="menu-toggle"
+            aria-label="Abrir menú"
+            aria-expanded={menuAbierto}
+            onClick={() => setMenuAbierto((v) => !v)}
+          >
+            ☰
+          </button>
+          <Link to="/" className="logo-texto">
+            <span className="addy">Addy</span>
+            <span className="shop">Shop</span>
+          </Link>
+        </div>
+
+        <nav>
+          <ul className={menuAbierto ? 'mostrar' : ''} onClick={() => setMenuAbierto(false)}>
+            <li><NavLink to="/" end>Inicio</NavLink></li>
+            <li><NavLink to="/catalogo">Catálogo</NavLink></li>
+            <li>
+              <NavLink to="/carrito" className="enlace-carrito" aria-label="Carrito">
+                <IconoCarrito />
+                {totalUnidades > 0 && <span className="contador">{totalUnidades}</span>}
+              </NavLink>
+            </li>
+            {usuario ? (
+              <>
+                {/* React escapa el texto: el nombre no puede inyectar HTML */}
+                {esAdmin && <li><NavLink to="/admin">Panel admin</NavLink></li>}
+                <li className="bienvenida">Hola, {usuario.nombre}</li>
+                <li><button className="enlace-boton" onClick={cerrarSesion}>Cerrar sesión</button></li>
+              </>
+            ) : (
+              <li><NavLink to="/login" className="boton-sesion">Iniciar sesión</NavLink></li>
+            )}
+          </ul>
+        </nav>
+      </header>
+
+      <main>
+        <Outlet />
+      </main>
+
+      <footer className="pie">
+        <a href="https://wa.me/573207099851" target="_blank" rel="noreferrer">WhatsApp</a>
+        <a href="https://www.facebook.com/Addypalenshop" target="_blank" rel="noreferrer">Facebook</a>
+        <a href="https://www.instagram.com/addy__shop" target="_blank" rel="noreferrer">Instagram</a>
+      </footer>
+    </div>
+  )
+}
