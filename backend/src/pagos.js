@@ -118,6 +118,17 @@ async function aplicarTransaccion(tx) {
     }
 
     const nuevo = ESTADOS[tx.status] || 'pendiente';
+
+    // Un pedido cancelado (por ejemplo, por no pagarse en 24 h) solo cambia si
+    // Wompi confirma que SÍ se cobró: el dinero ya está, así que se respeta.
+    if (pedido.estado === 'cancelado' && nuevo !== 'pagado') {
+      await cliente.query('ROLLBACK');
+      return { pedidoId: pedido.id, estado: 'cancelado' };
+    }
+    if (pedido.estado === 'cancelado') {
+      console.warn(`Pago tardío: el pedido ${pedido.id} estaba cancelado y Wompi lo aprobó. Pasa a pagado.`);
+    }
+
     if (nuevo === 'pagado') {
       // Descuenta el stock. Si otro cliente se llevó la última unidad
       // mientras éste pagaba, el pedido queda pagado igual (el dinero ya se
@@ -137,7 +148,9 @@ async function aplicarTransaccion(tx) {
         }
       }
       await cliente.query(
-        `UPDATE pedidos SET estado = 'pagado', wompi_transaccion_id = $2, pago_confirmado_en = now() WHERE id = $1`,
+        `UPDATE pedidos SET estado = 'pagado', wompi_transaccion_id = $2, pago_confirmado_en = now(),
+             motivo_cancelacion = NULL, cancelado_en = NULL
+         WHERE id = $1`,
         [pedido.id, tx.id]
       );
     } else if (nuevo !== pedido.estado) {

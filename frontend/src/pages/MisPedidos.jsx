@@ -9,7 +9,7 @@ import { urlRastreo } from '../lib/transportadoras'
 const MIS_PEDIDOS = `
   subscription MisPedidos {
     pedidos(order_by: { fecha: desc }) {
-      id total estado estado_envio transportadora numero_guia fecha
+      id total estado estado_envio transportadora numero_guia fecha motivo_cancelacion
       nombre_envio direccion_envio ciudad_envio
       detalles { id talla cantidad precio producto { nombre } }
       seguimiento(order_by: { creado_en: asc }) { id estado creado_en }
@@ -32,6 +32,10 @@ const NOMBRES = {
   enviado: 'Enviado', en_reparto: 'En reparto', entregado: 'Entregado',
 }
 
+// Igual que PEDIDO_VENCE_HORAS del backend (src/vencimiento.js).
+const HORAS_PARA_PAGAR = 24
+const venceEl = (p) => new Date(new Date(p.fecha).getTime() + HORAS_PARA_PAGAR * 3600 * 1000)
+
 const fechaCorta = (f) => new Date(f).toLocaleString('es-CO', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
 
 // En qué paso va: el estado del envío manda; si no hay envío, el del pago.
@@ -51,7 +55,11 @@ function Seguimiento({ pedido }) {
     const fecha = fechaDePaso(pedido, pedido.estado)
     return (
       <p className={`seguimiento-aviso estado-${pedido.estado}`}>
-        {pedido.estado === 'cancelado' ? 'Este pedido fue cancelado.' : 'El pago fue rechazado. Puedes intentarlo de nuevo desde el carrito.'}
+        {pedido.estado === 'fallido'
+          ? 'El pago fue rechazado. Puedes intentarlo de nuevo desde el carrito.'
+          : pedido.motivo_cancelacion === 'sin_pago'
+            ? `Este pedido se canceló porque no recibimos el pago en ${HORAS_PARA_PAGAR} horas. Si aún quieres las prendas, haz un pedido nuevo desde el carrito.`
+            : 'Este pedido fue cancelado.'}
         {fecha && <small> {fechaCorta(fecha)}</small>}
       </p>
     )
@@ -68,7 +76,9 @@ function Seguimiento({ pedido }) {
             <span className="seguimiento-punto" aria-hidden="true">{i < actual ? '✓' : ''}</span>
             <div>
               <strong>{paso.titulo}</strong>
-              {i === actual && <span className="seguimiento-texto">{pedido.estado === 'pendiente' ? 'Esperando la confirmación del pago.' : paso.texto}</span>}
+              {i === actual && <span className="seguimiento-texto">{pedido.estado === 'pendiente'
+                    ? `Esperando la confirmación del pago. Si no se paga antes del ${fechaCorta(venceEl(pedido))}, se cancelará automáticamente.`
+                    : paso.texto}</span>}
               {fecha && <small>{fechaCorta(fecha)}</small>}
             </div>
           </li>

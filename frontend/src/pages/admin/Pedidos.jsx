@@ -16,7 +16,7 @@ const NOMBRE_ENVIO = Object.fromEntries(ENVIOS)
 const LISTA = `
   query PedidosAdmin {
     pedidos(order_by: { fecha: desc }) {
-      id total estado estado_envio transportadora numero_guia aviso_envio_en fecha pago_confirmado_en wompi_referencia
+      id total estado estado_envio transportadora numero_guia aviso_envio_en fecha motivo_cancelacion pago_confirmado_en wompi_referencia
       nombre_envio direccion_envio ciudad_envio codigo_postal telefono_envio
       user { username email }
       detalles { id talla cantidad precio producto { nombre } }
@@ -113,6 +113,9 @@ export default function Pedidos() {
                     >
                       {ESTADOS.map((e) => <option key={e}>{e}</option>)}
                     </select>
+                    {p.estado === 'cancelado' && p.motivo_cancelacion === 'sin_pago' && (
+                      <><br /><small>Automático: sin pago en 24 h</small></>
+                    )}
                   </td>
                   <td>
                     {p.estado_envio

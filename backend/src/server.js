@@ -12,6 +12,7 @@ const rutasPagos = require('./pagos');
 const rutasVerificacion = require('./verificacion');
 const rutasEnvios = require('./envios');
 const rutasRecuperacion = require('./recuperacion');
+const { iniciarVencimiento } = require('./vencimiento');
 
 const app = express();
 
@@ -80,4 +81,5 @@ const PORT = process.env.PORT || 4000;
 
 app.listen(PORT, () => {
   console.log(`Servidor corriendo en http://localhost:${PORT}`);
+  iniciarVencimiento();
 });
