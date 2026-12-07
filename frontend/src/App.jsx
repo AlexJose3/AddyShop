@@ -11,6 +11,8 @@ import Pago from './pages/Pago'
 import PagoResultado from './pages/PagoResultado'
 import MisPedidos from './pages/MisPedidos'
 import Verificar from './pages/Verificar'
+import OlvideContrasena from './pages/OlvideContrasena'
+import RestablecerContrasena from './pages/RestablecerContrasena'
 import AdminLayout from './pages/admin/AdminLayout'
 import Dashboard from './pages/admin/Dashboard'
 import Pedidos from './pages/admin/Pedidos'
@@ -43,6 +45,8 @@ export default function App() {
               <Route path="pago/resultado" element={<PagoResultado />} />
               <Route path="mis-pedidos" element={<MisPedidos />} />
               <Route path="verificar" element={<Verificar />} />
+              <Route path="olvide-contrasena" element={<OlvideContrasena />} />
+              <Route path="restablecer" element={<RestablecerContrasena />} />
               <Route path="admin" element={<AdminLayout />}>
                 <Route index element={<Dashboard />} />
                 <Route path="productos" element={<Productos />} />

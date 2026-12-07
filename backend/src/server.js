@@ -11,6 +11,7 @@ const rutasRegistro = require('./registro');
 const rutasPagos = require('./pagos');
 const rutasVerificacion = require('./verificacion');
 const rutasEnvios = require('./envios');
+const rutasRecuperacion = require('./recuperacion');
 
 const app = express();
 
@@ -26,6 +27,7 @@ app.use(rutasRegistro);
 app.use(rutasPagos);
 app.use(rutasVerificacion);
 app.use(rutasEnvios);
+app.use(rutasRecuperacion);
 
 const limiteLogin = rateLimit({
   windowMs: 15 * 60 * 1000,

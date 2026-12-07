@@ -435,3 +435,7 @@ nav a.boton-sesion.active { border-bottom-width: 1px; }
 input[aria-invalid="true"] { border-color: var(--rojo) !important; outline-color: var(--rojo); }
 .boton.deshabilitado, .boton.deshabilitado:hover { background: #aaa; cursor: not-allowed; }
 
+/* ---------- Recuperar contraseña ---------- */
+.olvide-enlace { align-self: flex-end; margin-top: -8px; font-size: 0.9rem; color: var(--negro); }
+.ayuda-form { margin: 0; color: var(--gris); }
+.aviso-ok { margin: 0 0 12px; padding: 12px 14px; border-radius: 8px; background: #e8f5ec; color: #1b6b2b; }

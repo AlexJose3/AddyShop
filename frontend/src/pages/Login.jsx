@@ -50,6 +50,7 @@ export default function Login() {
             required
           />
         </label>
+        <Link to="/olvide-contrasena" className="olvide-enlace">¿Olvidaste tu contraseña?</Link>
         {error && <p className="error" role="alert">{error}</p>}
         <button className="boton" disabled={enviando}>
           {enviando ? 'Entrando…' : 'Entrar'}

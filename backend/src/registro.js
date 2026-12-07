@@ -94,3 +94,4 @@ router.post('/auth/registro', limiteRegistro, async (req, res) => {
 });
 
 module.exports = router;
+module.exports.REGLA_PASSWORD = REGLA_PASSWORD;
