@@ -326,7 +326,21 @@ nav a.boton-sesion.active { border-bottom-width: 1px; }
 
   /* iPhone no soporta bien el fondo "fixed" */
   .pagina-inicio, .pagina-registro { background-attachment: scroll; }
-  .eslogan { min-height: calc(100svh - 120px); padding: 20px 16px; }
+  /* Eslogan abajo, sobre un degradado oscuro: se lee bien y deja ver la foto */
+  .eslogan {
+    min-height: calc(100svh - 120px);
+    justify-content: flex-end;
+    align-items: flex-start;
+    text-align: left;
+    padding: 24px 20px 32px;
+    background: linear-gradient(to top, rgba(0, 0, 0, 0.85) 0%, rgba(0, 0, 0, 0.4) 35%, transparent 60%);
+  }
+  .eslogan h1 {
+    font-size: 2.4rem;
+    line-height: 1.1;
+    padding: 0;
+    text-shadow: 0 2px 12px rgba(0, 0, 0, 0.6);
+  }
 
   /* 16px en los campos evita que el iPhone haga zoom al escribir */
   input, select, textarea { font-size: 16px; }
