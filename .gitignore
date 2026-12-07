@@ -7,3 +7,5 @@ addyshop-config.php
 dist/
 uploads/
 !db/migraciones/*.sql
+!db/esquema.sql
+!db/datos_ejemplo.sql

@@ -1,0 +1,783 @@
+{
+  "version": 3,
+  "sources": [
+    {
+      "name": "default",
+      "kind": "postgres",
+      "tables": [
+        {
+          "table": {
+            "name": "pedido_detalles",
+            "schema": "public"
+          },
+          "object_relationships": [
+            {
+              "name": "pedido",
+              "using": {
+                "foreign_key_constraint_on": "pedido_id"
+              }
+            },
+            {
+              "name": "producto",
+              "using": {
+                "foreign_key_constraint_on": "producto_id"
+              }
+            }
+          ],
+          "insert_permissions": [
+            {
+              "role": "tienda_admin",
+              "permission": {
+                "check": {},
+                "columns": [
+                  "pedido_id",
+                  "producto_id",
+                  "talla",
+                  "cantidad",
+                  "precio"
+                ]
+              },
+              "comment": ""
+            }
+          ],
+          "select_permissions": [
+            {
+              "role": "tienda_admin",
+              "permission": {
+                "columns": [
+                  "id",
+                  "pedido_id",
+                  "producto_id",
+                  "talla",
+                  "cantidad",
+                  "precio"
+                ],
+                "filter": {}
+              },
+              "comment": ""
+            },
+            {
+              "role": "user",
+              "permission": {
+                "columns": [
+                  "id",
+                  "pedido_id",
+                  "producto_id",
+                  "talla",
+                  "cantidad",
+                  "precio"
+                ],
+                "filter": {
+                  "pedido": {
+                    "usuario_id": {
+                      "_eq": "X-Hasura-User-Id"
+                    }
+                  }
+                }
+              },
+              "comment": ""
+            }
+          ],
+          "update_permissions": [
+            {
+              "role": "tienda_admin",
+              "permission": {
+                "columns": [
+                  "pedido_id",
+                  "producto_id",
+                  "talla",
+                  "cantidad",
+                  "precio"
+                ],
+                "filter": {},
+                "check": {}
+              },
+              "comment": ""
+            }
+          ],
+          "delete_permissions": [
+            {
+              "role": "tienda_admin",
+              "permission": {
+                "filter": {}
+              },
+              "comment": ""
+            }
+          ]
+        },
+        {
+          "table": {
+            "name": "pedido_seguimiento",
+            "schema": "public"
+          },
+          "object_relationships": [
+            {
+              "name": "pedido",
+              "using": {
+                "foreign_key_constraint_on": "pedido_id"
+              }
+            }
+          ],
+          "select_permissions": [
+            {
+              "role": "tienda_admin",
+              "permission": {
+                "columns": [
+                  "id",
+                  "pedido_id",
+                  "estado",
+                  "creado_en"
+                ],
+                "filter": {}
+              }
+            },
+            {
+              "role": "user",
+              "permission": {
+                "columns": [
+                  "id",
+                  "pedido_id",
+                  "estado",
+                  "creado_en"
+                ],
+                "filter": {
+                  "pedido": {
+                    "usuario_id": {
+                      "_eq": "X-Hasura-User-Id"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "table": {
+            "name": "pedidos",
+            "schema": "public"
+          },
+          "object_relationships": [
+            {
+              "name": "user",
+              "using": {
+                "foreign_key_constraint_on": "usuario_id"
+              }
+            }
+          ],
+          "array_relationships": [
+            {
+              "name": "detalles",
+              "using": {
+                "foreign_key_constraint_on": {
+                  "column": "pedido_id",
+                  "table": {
+                    "name": "pedido_detalles",
+                    "schema": "public"
+                  }
+                }
+              }
+            },
+            {
+              "name": "seguimiento",
+              "using": {
+                "foreign_key_constraint_on": {
+                  "column": "pedido_id",
+                  "table": {
+                    "name": "pedido_seguimiento",
+                    "schema": "public"
+                  }
+                }
+              }
+            }
+          ],
+          "insert_permissions": [
+            {
+              "role": "tienda_admin",
+              "permission": {
+                "check": {},
+                "columns": [
+                  "usuario_id",
+                  "wompi_referencia",
+                  "wompi_transaccion_id",
+                  "total",
+                  "nombre_envio",
+                  "direccion_envio",
+                  "ciudad_envio",
+                  "codigo_postal",
+                  "telefono_envio",
+                  "fecha",
+                  "pago_confirmado_en",
+                  "estado"
+                ]
+              },
+              "comment": ""
+            }
+          ],
+          "select_permissions": [
+            {
+              "role": "tienda_admin",
+              "permission": {
+                "columns": [
+                  "id",
+                  "usuario_id",
+                  "wompi_referencia",
+                  "wompi_transaccion_id",
+                  "total",
+                  "nombre_envio",
+                  "direccion_envio",
+                  "ciudad_envio",
+                  "codigo_postal",
+                  "telefono_envio",
+                  "fecha",
+                  "pago_confirmado_en",
+                  "estado",
+                  "estado_envio",
+                  "transportadora",
+                  "numero_guia",
+                  "aviso_envio_en",
+                  "cancelado_en",
+                  "motivo_cancelacion"
+                ],
+                "filter": {}
+              }
+            },
+            {
+              "role": "user",
+              "permission": {
+                "columns": [
+                  "id",
+                  "usuario_id",
+                  "wompi_referencia",
+                  "wompi_transaccion_id",
+                  "total",
+                  "nombre_envio",
+                  "direccion_envio",
+                  "ciudad_envio",
+                  "codigo_postal",
+                  "telefono_envio",
+                  "fecha",
+                  "pago_confirmado_en",
+                  "estado",
+                  "estado_envio",
+                  "transportadora",
+                  "numero_guia",
+                  "cancelado_en",
+                  "motivo_cancelacion"
+                ],
+                "filter": {
+                  "usuario_id": {
+                    "_eq": "X-Hasura-User-Id"
+                  }
+                }
+              }
+            }
+          ],
+          "update_permissions": [
+            {
+              "role": "tienda_admin",
+              "permission": {
+                "columns": [
+                  "usuario_id",
+                  "wompi_referencia",
+                  "wompi_transaccion_id",
+                  "total",
+                  "nombre_envio",
+                  "direccion_envio",
+                  "ciudad_envio",
+                  "codigo_postal",
+                  "telefono_envio",
+                  "fecha",
+                  "pago_confirmado_en",
+                  "estado"
+                ],
+                "filter": {},
+                "check": {}
+              }
+            }
+          ],
+          "delete_permissions": [
+            {
+              "role": "tienda_admin",
+              "permission": {
+                "filter": {}
+              },
+              "comment": ""
+            }
+          ]
+        },
+        {
+          "table": {
+            "name": "producto_medidas",
+            "schema": "public"
+          },
+          "object_relationships": [
+            {
+              "name": "producto",
+              "using": {
+                "foreign_key_constraint_on": "producto_id"
+              }
+            }
+          ],
+          "insert_permissions": [
+            {
+              "role": "tienda_admin",
+              "permission": {
+                "check": {},
+                "columns": [
+                  "producto_id",
+                  "talla",
+                  "busto",
+                  "cintura",
+                  "cadera",
+                  "largo"
+                ]
+              }
+            }
+          ],
+          "select_permissions": [
+            {
+              "role": "anonymous",
+              "permission": {
+                "columns": [
+                  "id",
+                  "producto_id",
+                  "talla",
+                  "busto",
+                  "cintura",
+                  "cadera",
+                  "largo"
+                ],
+                "filter": {
+                  "producto": {
+                    "estado": {
+                      "_eq": "activo"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "role": "tienda_admin",
+              "permission": {
+                "columns": [
+                  "id",
+                  "producto_id",
+                  "talla",
+                  "busto",
+                  "cintura",
+                  "cadera",
+                  "largo"
+                ],
+                "filter": {}
+              }
+            },
+            {
+              "role": "user",
+              "permission": {
+                "columns": [
+                  "id",
+                  "producto_id",
+                  "talla",
+                  "busto",
+                  "cintura",
+                  "cadera",
+                  "largo"
+                ],
+                "filter": {
+                  "producto": {
+                    "estado": {
+                      "_eq": "activo"
+                    }
+                  }
+                }
+              }
+            }
+          ],
+          "update_permissions": [
+            {
+              "role": "tienda_admin",
+              "permission": {
+                "columns": [
+                  "busto",
+                  "cintura",
+                  "cadera",
+                  "largo"
+                ],
+                "filter": {},
+                "check": {}
+              }
+            }
+          ],
+          "delete_permissions": [
+            {
+              "role": "tienda_admin",
+              "permission": {
+                "filter": {}
+              }
+            }
+          ]
+        },
+        {
+          "table": {
+            "name": "producto_tallas",
+            "schema": "public"
+          },
+          "object_relationships": [
+            {
+              "name": "producto",
+              "using": {
+                "foreign_key_constraint_on": "producto_id"
+              }
+            }
+          ],
+          "insert_permissions": [
+            {
+              "role": "tienda_admin",
+              "permission": {
+                "check": {},
+                "columns": [
+                  "producto_id",
+                  "talla"
+                ]
+              },
+              "comment": ""
+            }
+          ],
+          "select_permissions": [
+            {
+              "role": "anonymous",
+              "permission": {
+                "columns": [
+                  "producto_id",
+                  "talla"
+                ],
+                "filter": {
+                  "producto": {
+                    "estado": {
+                      "_eq": "activo"
+                    }
+                  }
+                }
+              },
+              "comment": ""
+            },
+            {
+              "role": "tienda_admin",
+              "permission": {
+                "columns": [
+                  "producto_id",
+                  "talla"
+                ],
+                "filter": {}
+              },
+              "comment": ""
+            },
+            {
+              "role": "user",
+              "permission": {
+                "columns": [
+                  "producto_id",
+                  "talla"
+                ],
+                "filter": {
+                  "producto": {
+                    "estado": {
+                      "_eq": "activo"
+                    }
+                  }
+                }
+              },
+              "comment": ""
+            }
+          ],
+          "update_permissions": [
+            {
+              "role": "tienda_admin",
+              "permission": {
+                "columns": [
+                  "producto_id",
+                  "talla"
+                ],
+                "filter": {},
+                "check": {}
+              },
+              "comment": ""
+            }
+          ],
+          "delete_permissions": [
+            {
+              "role": "tienda_admin",
+              "permission": {
+                "filter": {}
+              },
+              "comment": ""
+            }
+          ]
+        },
+        {
+          "table": {
+            "name": "productos",
+            "schema": "public"
+          },
+          "array_relationships": [
+            {
+              "name": "medidas",
+              "using": {
+                "foreign_key_constraint_on": {
+                  "column": "producto_id",
+                  "table": {
+                    "name": "producto_medidas",
+                    "schema": "public"
+                  }
+                }
+              }
+            },
+            {
+              "name": "tallas",
+              "using": {
+                "foreign_key_constraint_on": {
+                  "column": "producto_id",
+                  "table": {
+                    "name": "producto_tallas",
+                    "schema": "public"
+                  }
+                }
+              }
+            },
+            {
+              "name": "ventas",
+              "using": {
+                "foreign_key_constraint_on": {
+                  "column": "producto_id",
+                  "table": {
+                    "name": "pedido_detalles",
+                    "schema": "public"
+                  }
+                }
+              }
+            }
+          ],
+          "insert_permissions": [
+            {
+              "role": "tienda_admin",
+              "permission": {
+                "check": {},
+                "columns": [
+                  "nombre",
+                  "categoria",
+                  "color",
+                  "stock",
+                  "precio",
+                  "precio_anterior",
+                  "destacado",
+                  "estado",
+                  "descripcion",
+                  "imagen",
+                  "nota_ajuste"
+                ]
+              }
+            }
+          ],
+          "select_permissions": [
+            {
+              "role": "anonymous",
+              "permission": {
+                "columns": [
+                  "id",
+                  "nombre",
+                  "categoria",
+                  "color",
+                  "stock",
+                  "precio",
+                  "precio_anterior",
+                  "destacado",
+                  "estado",
+                  "descripcion",
+                  "imagen",
+                  "nota_ajuste"
+                ],
+                "filter": {
+                  "estado": {
+                    "_eq": "activo"
+                  }
+                }
+              }
+            },
+            {
+              "role": "tienda_admin",
+              "permission": {
+                "columns": [
+                  "id",
+                  "nombre",
+                  "categoria",
+                  "color",
+                  "stock",
+                  "precio",
+                  "precio_anterior",
+                  "destacado",
+                  "estado",
+                  "descripcion",
+                  "imagen",
+                  "nota_ajuste"
+                ],
+                "filter": {}
+              }
+            },
+            {
+              "role": "user",
+              "permission": {
+                "columns": [
+                  "id",
+                  "nombre",
+                  "categoria",
+                  "color",
+                  "stock",
+                  "precio",
+                  "precio_anterior",
+                  "destacado",
+                  "estado",
+                  "descripcion",
+                  "imagen",
+                  "nota_ajuste"
+                ],
+                "filter": {
+                  "estado": {
+                    "_eq": "activo"
+                  }
+                }
+              }
+            }
+          ],
+          "update_permissions": [
+            {
+              "role": "tienda_admin",
+              "permission": {
+                "columns": [
+                  "nombre",
+                  "categoria",
+                  "color",
+                  "stock",
+                  "precio",
+                  "precio_anterior",
+                  "destacado",
+                  "estado",
+                  "descripcion",
+                  "imagen",
+                  "nota_ajuste"
+                ],
+                "filter": {},
+                "check": {}
+              }
+            }
+          ],
+          "delete_permissions": [
+            {
+              "role": "tienda_admin",
+              "permission": {
+                "filter": {}
+              },
+              "comment": ""
+            }
+          ]
+        },
+        {
+          "table": {
+            "name": "users",
+            "schema": "public"
+          },
+          "array_relationships": [
+            {
+              "name": "pedidos",
+              "using": {
+                "foreign_key_constraint_on": {
+                  "column": "usuario_id",
+                  "table": {
+                    "name": "pedidos",
+                    "schema": "public"
+                  }
+                }
+              }
+            }
+          ],
+          "select_permissions": [
+            {
+              "role": "tienda_admin",
+              "permission": {
+                "columns": [
+                  "id",
+                  "username",
+                  "email",
+                  "phone",
+                  "created_at",
+                  "rol",
+                  "verified"
+                ],
+                "filter": {}
+              },
+              "comment": ""
+            },
+            {
+              "role": "user",
+              "permission": {
+                "columns": [
+                  "id",
+                  "username",
+                  "email",
+                  "phone",
+                  "created_at",
+                  "rol"
+                ],
+                "filter": {
+                  "id": {
+                    "_eq": "X-Hasura-User-Id"
+                  }
+                }
+              },
+              "comment": ""
+            }
+          ],
+          "update_permissions": [
+            {
+              "role": "tienda_admin",
+              "permission": {
+                "columns": [
+                  "username",
+                  "email",
+                  "phone",
+                  "rol",
+                  "verified"
+                ],
+                "filter": {},
+                "check": {}
+              }
+            }
+          ],
+          "delete_permissions": [
+            {
+              "role": "tienda_admin",
+              "permission": {
+                "filter": {}
+              },
+              "comment": ""
+            }
+          ]
+        }
+      ],
+      "configuration": {
+        "connection_info": {
+          "database_url": {
+            "from_env": "HASURA_GRAPHQL_DATABASE_URL"
+          },
+          "isolation_level": "read-committed",
+          "pool_settings": {
+            "connection_lifetime": 600,
+            "idle_timeout": 180,
+            "max_connections": 50,
+            "retries": 1
+          },
+          "use_prepared_statements": true
+        }
+      }
+    }
+  ]
+}
