@@ -425,3 +425,13 @@ nav a.boton-sesion.active { border-bottom-width: 1px; }
 @media (max-width: 760px) {
   .guia-envio .boton-rastreo { width: 100%; text-align: center; }
 }
+
+/* ---------- Aviso de stock ---------- */
+.sin-stock {
+  margin: 0; padding: 8px 12px; border-radius: 8px;
+  background: #fdecea; color: var(--rojo); font-size: 0.9rem; font-weight: 600;
+}
+.linea-aviso { grid-column: 1 / -1; }
+input[aria-invalid="true"] { border-color: var(--rojo) !important; outline-color: var(--rojo); }
+.boton.deshabilitado, .boton.deshabilitado:hover { background: #aaa; cursor: not-allowed; }
+

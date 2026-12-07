@@ -18,13 +18,16 @@ const PRODUCTOS = `
 `
 const ORDEN_TALLAS = ['XS', 'S', 'M', 'L', 'XL', 'XXL']
 
+const unidades = (n) => (n === 1 ? 'Solo queda 1 unidad' : `Solo quedan ${n} unidades`)
+
 function Producto({ producto }) {
-  const { agregar } = useCarrito()
+  const { agregar, items } = useCarrito()
   const tallas = producto.tallas
     .map((t) => t.talla)
     .sort((a, b) => ORDEN_TALLAS.indexOf(a) - ORDEN_TALLAS.indexOf(b))
   const [talla, setTalla] = useState(tallas[0] ?? '')
   const [cantidad, setCantidad] = useState(1)
+  const [enLimite, setEnLimite] = useState(false)
   const [agregado, setAgregado] = useState(false)
   const [verGuia, setVerGuia] = useState(false)
 
@@ -32,10 +35,30 @@ function Producto({ producto }) {
   const anterior = Number(producto.precio_anterior) || 0
   const descuento = anterior > precio ? Math.round((1 - precio / anterior) * 100) : 0
   const agotado = producto.stock <= 0 || tallas.length === 0
+  // El stock es del producto (todas las tallas juntas), así que se cuenta
+  // también lo que el comprador ya tiene en el carrito.
+  const enCarrito = items
+    .filter((i) => i.id === producto.id)
+    .reduce((s, i) => s + i.cantidad, 0)
+  const disponible = producto.stock - enCarrito
+  // excede: no se puede agregar. sinStock: además mostrar el aviso (también al llegar al tope).
+  const excede = !agotado && cantidad > disponible
+  const sinStock = excede || (!agotado && enLimite)
+
+  // No deja pasar del stock: si se pide más, se queda en el máximo y avisa.
+  function alCambiarCantidad(valor) {
+    const pedida = Math.max(1, Number(valor) || 1)
+    const pasa = pedida > disponible
+    setEnLimite(pasa)
+    setCantidad(pasa ? Math.max(1, disponible) : pedida)
+  }
 
   function alAgregar(e) {
     e.preventDefault()
+    if (excede) return
     agregar(producto, talla, cantidad)
+    setCantidad(1)
+    setEnLimite(false)
     setAgregado(true)
     setTimeout(() => setAgregado(false), 1500)
   }
@@ -65,16 +88,22 @@ function Producto({ producto }) {
         <input
           type="number"
           min="1"
-          max={producto.stock}
           value={cantidad}
-          onChange={(e) => setCantidad(Math.max(1, Number(e.target.value) || 1))}
+          onChange={(e) => alCambiarCantidad(e.target.value)}
           aria-label="Cantidad"
+          aria-invalid={sinStock}
           disabled={agotado}
         />
-        <button className="boton" disabled={agotado}>
+        <button className="boton" disabled={agotado || excede}>
           {agotado ? 'Agotado' : agregado ? '¡Agregado!' : 'Agregar'}
         </button>
       </form>
+      {sinStock && (
+        <p className="sin-stock" role="alert">
+          No hay stock suficiente. {unidades(producto.stock)}
+          {enCarrito > 0 && ` y ya tienes ${enCarrito} en tu carrito`}.
+        </p>
+      )}
       <button type="button" className="enlace-boton guia-enlace" onClick={() => setVerGuia(true)}>
         ¿Cuál es mi talla?
       </button>
