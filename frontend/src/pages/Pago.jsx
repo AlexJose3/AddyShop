@@ -86,6 +86,10 @@ export default function Pago() {
             <input value={envio.telefono} onChange={cambiar('telefono')} type="tel" inputMode="numeric" autoComplete="tel-national" pattern="[\d\s-]{7,20}" maxLength={20} required />
           </label>
           {error && <p className="error" role="alert">{error}</p>}
+          <p className="ayuda">
+            Al pagar aceptas los <Link to="/politicas/terminos" target="_blank">términos y condiciones</Link> y la{' '}
+            <Link to="/politicas/devoluciones" target="_blank">política de cambios y devoluciones</Link>.
+          </p>
           <button className="boton" disabled={enviando}>
             {enviando ? 'Preparando el pago…' : `Pagar ${formatoPrecio(total)} con Wompi`}
           </button>

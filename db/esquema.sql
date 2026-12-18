@@ -292,6 +292,8 @@ CREATE TABLE public.users (
     verified boolean DEFAULT false NOT NULL,
     google_id character varying(255),
     facebook_id character varying(255),
+    politica_version text,
+    politica_aceptada_en timestamp with time zone,
     CONSTRAINT users_rol_check CHECK ((rol = ANY (ARRAY['admin'::text, 'usuario'::text])))
 );
 

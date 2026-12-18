@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { destinoTrasEntrar, useSesion } from '../lib/sesion'
 import { REGLAS_PASSWORD } from '../lib/password'
-
+import { POLITICA_VERSION } from '../lib/tienda'
 
 const VACIO = { nombre: '', correo: '', telefono: '', password: '', confirmar: '' }
 
@@ -11,6 +11,7 @@ export default function Registro() {
   const navigate = useNavigate()
   const desde = useLocation().state?.desde
   const [datos, setDatos] = useState(VACIO)
+  const [autoriza, setAutoriza] = useState(false)
   const [error, setError] = useState({ mensaje: '', campo: '' })
   const [enviando, setEnviando] = useState(false)
 
@@ -30,7 +31,7 @@ export default function Registro() {
     setError({ mensaje: '', campo: '' })
     setEnviando(true)
     try {
-      const nuevo = await registrarse(datos)
+      const nuevo = await registrarse({ ...datos, politicaVersion: autoriza ? POLITICA_VERSION : '' })
       navigate(destinoTrasEntrar(desde, nuevo), { replace: true })
     } catch (err) {
       setError({ mensaje: err.message, campo: err.campo || '' })
@@ -91,6 +92,22 @@ export default function Registro() {
           <input {...props('confirmar')} type="password" autoComplete="new-password" maxLength={72} />
         </label>
         {noCoinciden && <p className="error">Las contraseñas no coinciden.</p>}
+
+        {/* Sin marcar por defecto: la ley pide una autorización expresa.
+            Los enlaces abren otra pestaña para no perder lo escrito. */}
+        <label className="casilla">
+          <input
+            type="checkbox"
+            checked={autoriza}
+            onChange={(e) => setAutoriza(e.target.checked)}
+            aria-invalid={error.campo === 'politica' || undefined}
+            required
+          />
+          <span>
+            Autorizo el tratamiento de mis datos según la{' '}
+            <Link to="/politicas/datos" target="_blank">política de datos personales</Link>.
+          </span>
+        </label>
 
         {error.mensaje && <p className="error" role="alert">{error.mensaje}</p>}
         <button className="boton" disabled={enviando}>

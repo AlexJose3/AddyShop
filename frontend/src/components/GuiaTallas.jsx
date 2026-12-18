@@ -1,7 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { CAMPOS_MEDIDAS, formatearMedida, ordenarPorTalla } from '../lib/medidas'
-
-const WHATSAPP_TIENDA = '573242360089'
+import { WHATSAPP_ENLACE as WHATSAPP_TIENDA } from '../lib/tienda'
 
 // Ventana "¿Cuál es mi talla?" del catálogo. Usa <dialog> nativo:
 // cierra con Esc, atrapa el foco y es accesible sin librerías.

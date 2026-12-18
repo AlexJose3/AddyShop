@@ -453,3 +453,17 @@ input[aria-invalid="true"] { border-color: var(--rojo) !important; outline-color
 .olvide-enlace { align-self: flex-end; margin-top: -8px; font-size: 0.9rem; color: var(--negro); }
 .ayuda-form { margin: 0; color: var(--gris); }
 .aviso-ok { margin: 0 0 12px; padding: 12px 14px; border-radius: 8px; background: #e8f5ec; color: #1b6b2b; }
+
+/* ---------- Políticas ---------- */
+.pie { flex-wrap: wrap; }
+.pie-politicas { flex-basis: 100%; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 22px; font-size: 0.9rem; }
+.politica { max-width: 760px; margin: 0 auto; padding: 28px 20px 60px; line-height: 1.6; }
+.politica h2 { margin: 28px 0 8px; font-size: 1.15rem; }
+.politica p, .politica ul { margin: 0 0 12px; }
+.politica a { color: var(--negro); }
+.politica-menu { display: flex; flex-wrap: wrap; gap: 8px 18px; padding-bottom: 14px; border-bottom: 1px solid var(--borde); font-size: 0.9rem; }
+.politica-menu a.active { font-weight: 700; border-bottom-color: var(--negro); }
+.politica .politica-borrador { padding: 12px 14px; border-radius: 8px; background: #fff4d6; color: #6b4e00; }
+.tarjeta-form .casilla { flex-direction: row; align-items: flex-start; gap: 10px; font-weight: 400; font-size: 0.9rem; }
+.tarjeta-form .casilla input { flex: none; width: 18px; height: 18px; margin: 2px 0 0; }
+.casilla a { color: var(--negro); }

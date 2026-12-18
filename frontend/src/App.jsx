@@ -8,6 +8,7 @@ import Inicio from './pages/Inicio'
 import Login from './pages/Login'
 import Registro from './pages/Registro'
 import Pago from './pages/Pago'
+import Politica from './pages/Politica'
 import PagoResultado from './pages/PagoResultado'
 import MisPedidos from './pages/MisPedidos'
 import Verificar from './pages/Verificar'
@@ -47,6 +48,7 @@ export default function App() {
               <Route path="verificar" element={<Verificar />} />
               <Route path="olvide-contrasena" element={<OlvideContrasena />} />
               <Route path="restablecer" element={<RestablecerContrasena />} />
+              <Route path="politicas/:slug" element={<Politica />} />
               <Route path="admin" element={<AdminLayout />}>
                 <Route index element={<Dashboard />} />
                 <Route path="productos" element={<Productos />} />

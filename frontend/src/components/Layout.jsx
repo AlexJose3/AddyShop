@@ -2,6 +2,8 @@ import { startTransition, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useCarrito } from '../lib/carrito'
 import { useSesion } from '../lib/sesion'
+import { POLITICAS } from '../lib/politicas'
+import { WHATSAPP_ENLACE } from '../lib/tienda'
 import AvisoVerificacion from './AvisoVerificacion'
 
 function IconoCarrito() {
@@ -83,7 +85,11 @@ export default function Layout() {
       </main>
 
       <footer className="pie">
-        <a href="https://wa.me/573207099851" target="_blank" rel="noreferrer">WhatsApp</a>
+        <nav className="pie-politicas" aria-label="Políticas de la tienda">
+          {POLITICAS.map((p) => <Link key={p.slug} to={`/politicas/${p.slug}`}>{p.corto}</Link>)}
+          <a href="https://www.sic.gov.co" target="_blank" rel="noreferrer">Superintendencia de Industria y Comercio</a>
+        </nav>
+        <a href={`https://wa.me/${WHATSAPP_ENLACE}`} target="_blank" rel="noreferrer">WhatsApp</a>
         <a href="https://www.facebook.com/Addypalenshop" target="_blank" rel="noreferrer">Facebook</a>
         <a href="https://www.instagram.com/addy__shop" target="_blank" rel="noreferrer">Instagram</a>
       </footer>

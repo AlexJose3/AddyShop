@@ -7,6 +7,9 @@ const { enviarVerificacion } = require('./verificacion');
 
 // Mismas reglas que tenía con_registro.php.
 const REGLA_PASSWORD = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&.#_-]).{8,72}$/;
+// Versión vigente de la política de datos. Debe ser igual a la de
+// frontend/src/lib/tienda.js: se guarda como prueba de la autorización.
+const POLITICA_VERSION = '2026-12-17';
 const REGLA_CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const REGLA_TELEFONO = /^\d{10}$/;
 
@@ -53,14 +56,21 @@ router.post('/auth/registro', limiteRegistro, async (req, res) => {
     });
   }
 
+  if (!cuerpo.politicaVersion) {
+    return res.status(400).json({ error: 'Debes autorizar el tratamiento de tus datos para crear la cuenta.', campo: 'politica' });
+  }
+  if (cuerpo.politicaVersion !== POLITICA_VERSION) {
+    return res.status(400).json({ error: 'La política de datos cambió. Recarga la página y léela de nuevo.', campo: 'politica' });
+  }
+
   try {
     const hash = await bcrypt.hash(password, 12);
     // El rol se fija aquí: nunca se toma de lo que manda el navegador.
     const { rows } = await pool.query(
-      `INSERT INTO users (username, email, phone, password, rol, verified)
-       VALUES ($1, $2, $3, $4, 'usuario', false)
+      `INSERT INTO users (username, email, phone, password, rol, verified, politica_version, politica_aceptada_en)
+       VALUES ($1, $2, $3, $4, 'usuario', false, $5, now())
        RETURNING id, username, email, rol`,
-      [nombre, correo, telefono, hash]
+      [nombre, correo, telefono, hash, POLITICA_VERSION]
     );
     const usuario = rows[0];
 
